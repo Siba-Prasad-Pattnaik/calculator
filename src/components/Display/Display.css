@@ -1,0 +1,22 @@
+.display {
+  background: #1e1e2e;
+  color: #fff;
+  padding: 16px;
+  border-radius: 8px;
+  text-align: right;
+  margin-bottom: 12px;
+  min-height: 80px;
+  overflow: hidden;
+}
+
+.display-expression {
+  font-size: 0.9rem;
+  color: #a0a0b8;
+  min-height: 1.2em;
+}
+
+.display-value {
+  font-family: 'Roboto Mono', monospace;
+  font-size: 2.5rem;
+  word-break: break-all;
+}

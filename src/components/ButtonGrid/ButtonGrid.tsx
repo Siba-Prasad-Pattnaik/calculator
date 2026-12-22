@@ -1,5 +1,3 @@
-import React from 'react';
-
 export interface ButtonGridProps {
   onClick: (value: string) => void;
 }

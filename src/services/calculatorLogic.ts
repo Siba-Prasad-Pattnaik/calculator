@@ -1,6 +1,6 @@
 import { calculate, Operator } from '../utils/arithmetic';
 import { truncateToMaxDigits } from '../utils/format';
-import { validateInput, validateOperator, sanitizeInput } from '../utils/validation';
+import { validateInput, validateOperator } from '../utils/validation';
 
 export interface CalculatorState {
   displayValue: string;
