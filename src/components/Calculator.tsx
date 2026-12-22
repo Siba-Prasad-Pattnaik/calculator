@@ -31,11 +31,7 @@ export default function Calculator() {
     <div className="calculator" role="application" aria-label="Calculator">
       <Display value={state.display} />
       <ButtonGrid 
-        onInput={handleInput}
-        onOperator={handleOperator}
-        onClear={handleClear}
-        onEquals={handleEquals}
-        onDecimal={() => handleInput('.')}
+        onClick={handleButtonClick}
       />
     </div>
   );
