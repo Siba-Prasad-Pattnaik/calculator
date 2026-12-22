@@ -1,4 +1,11 @@
 declare module './App.jsx' {
-  const App: () => JSX.Element;
+  import { ReactElement } from 'react';
+  const App: () => ReactElement;
+  export default App;
+}
+
+declare module './App' {
+  import { ReactElement } from 'react';
+  const App: () => ReactElement;
   export default App;
 }
