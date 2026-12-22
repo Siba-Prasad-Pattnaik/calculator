@@ -1,6 +1,4 @@
-import React from 'react';
-
-interface ButtonGridProps {
+export interface ButtonGridProps {
   onClick: (value: string) => void;
 }
 
@@ -10,9 +8,24 @@ export default function ButtonGrid({ onClick }: ButtonGridProps) {
     ['4', '5', '6', '*'],
     ['1', '2', '3', '-'],
     ['0', '.', '=', '+'],
-    ['AC', 'C']
+    ['C', 'CE', '⌫', '±'],
+    ['√', 'x²', '%']
   ];
-  
+
+  const handleClick = (value: string) => {
+    onClick(value);
+  };
+
+  const getButtonClassName = (value: string): string => {
+    if (['/', '*', '-', '+', '=', '±'].includes(value)) {
+      return 'btn-operator';
+    }
+    if (['C', 'CE', '⌫', '√', 'x²', '%'].includes(value)) {
+      return 'btn-function';
+    }
+    return 'btn-digit';
+  };
+
   return (
     <div className="button-grid">
       {buttonValues.map((row, rowIndex) => (
@@ -20,8 +33,8 @@ export default function ButtonGrid({ onClick }: ButtonGridProps) {
           {row.map((value) => (
             <button
               key={value}
-              className={`button ${value === '=' ? 'equals' : ''} ${['AC', 'C'].includes(value) ? 'clear' : ''}`}
-              onClick={() => onClick(value)}
+              className={`btn ${getButtonClassName(value)}`}
+              onClick={() => handleClick(value)}
             >
               {value}
             </button>

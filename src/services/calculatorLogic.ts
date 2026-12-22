@@ -1,47 +1,66 @@
-import { calculate } from '../utils/arithmetic';
-import { formatNumber, stripLeadingZeros } from '../utils/format';
-import { validateInput, validateNumber, validateOperator } from '../utils/validation';
+import { calculate, Operator } from '../utils/arithmetic';
+import { truncateToMaxDigits } from '../utils/format';
+import { validateInput, validateOperator } from '../utils/validation';
 
 export interface CalculatorState {
-  display: string;
-  previousValue: number | null;
-  operator: string | null;
+  displayValue: string;
+  previousValue: string | null;
+  operator: Operator | null;
   waitingForOperand: boolean;
+  error: string | null;
 }
 
 export const INITIAL_STATE: CalculatorState = {
-  display: '0',
+  displayValue: '0',
   previousValue: null,
   operator: null,
   waitingForOperand: false,
+  error: null,
 };
 
 export type CalculatorAction =
-  | { type: 'INPUT_DIGIT'; digit: string }
+  | { type: 'INPUT_DIGIT'; payload: string }
   | { type: 'INPUT_DECIMAL' }
-  | { type: 'INPUT_OPERATOR'; operator: string }
+  | { type: 'INPUT_OPERATOR'; payload: Operator }
   | { type: 'CLEAR' }
   | { type: 'CLEAR_ENTRY' }
-  | { type: 'DELETE' }
-  | { type: 'CALCULATE' };
+  | { type: 'DELETE_DIGIT' }
+  | { type: 'CALCULATE' }
+  | { type: 'TOGGLE_SIGN' }
+  | { type: 'SQUARE_ROOT' }
+  | { type: 'SQUARE' }
+  | { type: 'PERCENTAGE' };
 
-export const calculatorReducer = (
+export function calculatorReducer(
   state: CalculatorState,
   action: CalculatorAction
-): CalculatorState => {
+): CalculatorState {
   switch (action.type) {
     case 'INPUT_DIGIT': {
-      if (state.waitingForOperand) {
-        return {
-          ...state,
-          display: action.digit,
-          waitingForOperand: false,
-        };
+      const { payload: digit } = action;
+
+      if (!validateInput(digit)) {
+        return { ...state, error: 'Invalid input' };
       }
-      const newDisplay = state.display === '0' ? action.digit : state.display + action.digit;
+
+      let newDisplayValue = '';
+
+      if (state.waitingForOperand) {
+        newDisplayValue = digit;
+      } else if (state.displayValue === '0' && digit !== '0') {
+        newDisplayValue = digit;
+      } else {
+        newDisplayValue = state.displayValue + digit;
+      }
+
+      // Prevent overflow
+      newDisplayValue = truncateToMaxDigits(newDisplayValue);
+
       return {
         ...state,
-        display: stripLeadingZeros(newDisplay),
+        displayValue: newDisplayValue,
+        waitingForOperand: false,
+        error: null,
       };
     }
 
@@ -49,87 +68,205 @@ export const calculatorReducer = (
       if (state.waitingForOperand) {
         return {
           ...state,
-          display: '0.',
+          displayValue: '0.',
           waitingForOperand: false,
+          error: null,
         };
       }
-      if (!state.display.includes('.')) {
-        return {
-          ...state,
-          display: state.display + '.',
-        };
+
+      if (state.displayValue.includes('.')) {
+        return state;
       }
-      return state;
+
+      const newDisplayValue = state.displayValue + '.';
+
+      return {
+        ...state,
+        displayValue: truncateToMaxDigits(newDisplayValue),
+        error: null,
+      };
     }
 
     case 'INPUT_OPERATOR': {
+      const { payload: operator } = action;
+
+      if (!validateOperator(operator)) {
+        return { ...state, error: 'Invalid operator' };
+      }
+
       if (state.previousValue === null) {
         return {
           ...state,
-          previousValue: parseFloat(state.display),
-          operator: action.operator,
+          previousValue: state.displayValue,
+          operator,
           waitingForOperand: true,
+          error: null,
         };
       }
-      if (state.operator && !state.waitingForOperand) {
-        try {
-          const result = calculate(state.previousValue, parseFloat(state.display), state.operator);
-          return {
-            ...state,
-            display: formatNumber(result),
-            previousValue: result,
-            operator: action.operator,
-            waitingForOperand: true,
-          };
-        } catch (error) {
-          return {
-            ...INITIAL_STATE,
-            display: 'Error',
-          };
-        }
+
+      if (!state.operator) {
+        return {
+          ...state,
+          operator,
+          waitingForOperand: true,
+          error: null,
+        };
       }
+
+      try {
+        const result = calculate(
+          parseFloat(state.previousValue),
+          parseFloat(state.displayValue),
+          state.operator
+        );
+
+        return {
+          ...state,
+          displayValue: result.toString(),
+          previousValue: result.toString(),
+          operator,
+          waitingForOperand: true,
+          error: null,
+        };
+      } catch (error) {
+        return {
+          ...state,
+          error: 'Calculation error',
+        };
+      }
+    }
+
+    case 'CLEAR': {
+      return INITIAL_STATE;
+    }
+
+    case 'CLEAR_ENTRY': {
       return {
         ...state,
-        operator: action.operator,
-        waitingForOperand: true,
+        displayValue: '0',
+        error: null,
       };
     }
 
-    case 'CLEAR':
-      return INITIAL_STATE;
+    case 'DELETE_DIGIT': {
+      if (state.waitingForOperand) {
+        return state;
+      }
 
-    case 'CLEAR_ENTRY':
+      if (state.displayValue.length === 1 || state.displayValue === '0') {
+        return {
+          ...state,
+          displayValue: '0',
+          error: null,
+        };
+      }
+
+      const newDisplayValue = state.displayValue.slice(0, -1);
+
       return {
         ...state,
-        display: '0',
-      };
-
-    case 'DELETE': {
-      if (state.waitingForOperand || state.display === '0') return state;
-      const newDisplay = state.display.length > 1 ? state.display.slice(0, -1) : '0';
-      return {
-        ...state,
-        display: newDisplay,
+        displayValue: truncateToMaxDigits(newDisplayValue),
+        error: null,
       };
     }
 
     case 'CALCULATE': {
-      if (state.operator === null || state.previousValue === null) return state;
+      if (state.previousValue === null || !state.operator) {
+        return state;
+      }
+
       try {
-        const result = calculate(state.previousValue, parseFloat(state.display), state.operator);
+        const result = calculate(
+          parseFloat(state.previousValue),
+          parseFloat(state.displayValue),
+          state.operator
+        );
+
         return {
-          ...INITIAL_STATE,
-          display: formatNumber(result),
+          ...state,
+          displayValue: result.toString(),
+          previousValue: null,
+          operator: null,
+          waitingForOperand: true,
+          error: null,
         };
       } catch (error) {
         return {
-          ...INITIAL_STATE,
-          display: 'Error',
+          ...state,
+          error: 'Calculation error',
         };
       }
+    }
+
+    case 'TOGGLE_SIGN': {
+      if (state.waitingForOperand) {
+        return state;
+      }
+
+      const currentValue = parseFloat(state.displayValue);
+      const newValue = (-currentValue).toString();
+
+      return {
+        ...state,
+        displayValue: newValue,
+        error: null,
+      };
+    }
+
+    case 'SQUARE_ROOT': {
+      if (state.waitingForOperand) {
+        return state;
+      }
+
+      const currentValue = parseFloat(state.displayValue);
+
+      if (currentValue < 0) {
+        return {
+          ...state,
+          error: 'Invalid square root',
+        };
+      }
+
+      const newValue = Math.sqrt(currentValue).toString();
+
+      return {
+        ...state,
+        displayValue: newValue,
+        error: null,
+      };
+    }
+
+    case 'SQUARE': {
+      if (state.waitingForOperand) {
+        return state;
+      }
+
+      const currentValue = parseFloat(state.displayValue);
+      const newValue = (currentValue * currentValue).toString();
+
+      return {
+        ...state,
+        displayValue: newValue,
+        error: null,
+      };
+    }
+
+    case 'PERCENTAGE': {
+      if (state.waitingForOperand) {
+        return state;
+      }
+
+      const currentValue = parseFloat(state.displayValue);
+      const newValue = (currentValue / 100).toString();
+
+      return {
+        ...state,
+        displayValue: newValue,
+        error: null,
+      };
     }
 
     default:
       return state;
   }
-};
+}
