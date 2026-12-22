@@ -1,18 +1,18 @@
 import { useReducer, useCallback } from 'react';
-import { calculate } from '../utils/arithmetic';
+import { calculate, Operator } from '../utils/arithmetic';
 import { validateInput } from '../utils/validation';
 import { formatResult } from '../utils/format';
 
 type CalculatorState = {
   display: string;
   previousValue: string | null;
-  operator: string | null;
+  operator: Operator | null;
   waitingForNewValue: boolean;
 };
 
 type CalculatorAction = 
   | { type: 'INPUT'; payload: string }
-  | { type: 'OPERATOR'; payload: string }
+  | { type: 'OPERATOR'; payload: Operator }
   | { type: 'EQUALS' }
   | { type: 'CLEAR' }
   | { type: 'DELETE' };
@@ -76,7 +76,7 @@ export function calculatorReducer(
           const result = calculate(
             parseFloat(state.previousValue),
             parseFloat(state.display),
-            state.operator
+            state.operator!
           );
           const formatted = formatResult(result);
           
@@ -155,7 +155,7 @@ export function useCalculator() {
     dispatch({ type: 'INPUT', payload: value });
   }, []);
   
-  const handleOperator = useCallback((operator: string) => {
+  const handleOperator = useCallback((operator: Operator) => {
     dispatch({ type: 'OPERATOR', payload: operator });
   }, []);
   

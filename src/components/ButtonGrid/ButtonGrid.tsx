@@ -1,6 +1,4 @@
-import React from 'react';
-
-interface ButtonGridProps {
+export interface ButtonGridProps {
   onClick: (value: string) => void;
 }
 
@@ -10,18 +8,23 @@ export default function ButtonGrid({ onClick }: ButtonGridProps) {
     ['4', '5', '6', '*'],
     ['1', '2', '3', '-'],
     ['0', '.', '=', '+'],
-    ['AC', 'C']
+    ['C', 'CE']
   ];
-  
+
+  const handleClick = (value: string) => {
+    onClick(value);
+  };
+
   return (
     <div className="button-grid">
       {buttonValues.map((row, rowIndex) => (
         <div key={rowIndex} className="button-row">
-          {row.map((value) => (
+          {row.map((value, colIndex) => (
             <button
-              key={value}
-              className={`button ${value === '=' ? 'equals' : ''} ${['AC', 'C'].includes(value) ? 'clear' : ''}`}
-              onClick={() => onClick(value)}
+              key={`${rowIndex}-${colIndex}`}
+              className="calculator-button"
+              onClick={() => handleClick(value)}
+              data-value={value}
             >
               {value}
             </button>
