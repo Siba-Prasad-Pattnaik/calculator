@@ -1,4 +1,3 @@
-import React from 'react';
 import { useCalculator } from '../hooks/useCalculator';
 import Display from './Display/Display';
 import ButtonGrid from './ButtonGrid/ButtonGrid';
@@ -31,7 +30,13 @@ export default function Calculator() {
   return (
     <div className="calculator" role="application" aria-label="Calculator">
       <Display value={state.display} />
-      <ButtonGrid onButtonClick={handleButtonClick} />
+      <ButtonGrid 
+        onInput={handleInput}
+        onOperator={handleOperator}
+        onClear={handleClear}
+        onEquals={handleEquals}
+        onDecimal={() => handleInput('.')}
+      />
     </div>
   );
 }
